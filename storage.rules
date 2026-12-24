@@ -1,0 +1,23 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // User-owned PDF documents only (max 25 MB, application/pdf only)
+    match /users/{userId}/documents/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null &&
+        request.auth.uid == userId &&
+        fileName.matches('^[a-zA-Z0-9_\\-]+\\.pdf$') &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType == 'application/pdf';
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

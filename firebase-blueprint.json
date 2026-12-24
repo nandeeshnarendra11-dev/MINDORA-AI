@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account profile isolated to the authenticated Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["password", "google.com"]
+        },
+        "preferences": {
+          "type": "object",
+          "description": "User UI and AI engine preferences map."
+        },
+        "welcomeEmailSent": {
+          "type": "boolean",
+          "description": "Monotonic flag preventing duplicate welcome emails."
+        },
+        "welcomeEmailSentAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "authProvider", "createdAt", "updatedAt", "lastLoginAt"]
+    },
+    "Notebook": {
+      "title": "Notebook",
+      "description": "A user-owned study notebook containing document links and chat configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "emoji": { "type": "string", "maxLength": 16 },
+        "tags": { "type": "array", "description": "Bounded list up to 12 tags." },
+        "docIds": { "type": "array", "description": "Bounded list up to 200 document IDs." },
+        "deselectedDocIds": { "type": "array", "description": "Bounded list up to 200 document IDs." },
+        "activeThreadId": { "type": "string", "maxLength": 128 },
+        "pinned": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "number" },
+        "lastAccessedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "pinned", "createdAt", "updatedAt"]
+    },
+    "StudyDocument": {
+      "title": "Study Document",
+      "description": "Metadata and Firebase Storage reference for an uploaded PDF document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "pages": { "type": "number" },
+        "size": { "type": "number" },
+        "source": { "type": "string", "enum": ["local", "web", "demo", "storage"] },
+        "storagePath": { "type": "string", "maxLength": 500 },
+        "downloadUrl": { "type": "string", "maxLength": 1500 },
+        "contentType": { "type": "string", "maxLength": 120 },
+        "tags": { "type": "array", "description": "Bounded list up to 12 tags." },
+        "suggestedTags": { "type": "array", "description": "Bounded list up to 12 tags." },
+        "sourceUrl": { "type": "string", "maxLength": 1500 },
+        "landingUrl": { "type": "string", "maxLength": 1500 },
+        "websiteName": { "type": "string", "maxLength": 200 },
+        "domain": { "type": "string", "maxLength": 200 },
+        "author": { "type": "string", "maxLength": 200 },
+        "publisher": { "type": "string", "maxLength": 200 },
+        "publishedDate": { "type": "string", "maxLength": 64 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "sourceProvider": { "type": "string", "maxLength": 120 },
+        "clientUpdatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "source", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "Chat Thread",
+      "description": "Saved AI conversation thread inside a user notebook or general chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "notebookId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "messages": { "type": "array", "description": "Recent messages payload bounded to 100 items." },
+        "clientUpdatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "notebookId", "title", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "User flashcard with front, back, and study status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "maxLength": 100 },
+        "docId": { "type": "string", "maxLength": 128 },
+        "front": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "back": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["new", "learning", "mastered", "review"] },
+        "custom": { "type": "boolean" },
+        "clientCreatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "front", "back", "createdAt", "updatedAt"]
+    },
+    "GeneratedQuiz": {
+      "title": "Generated Quiz",
+      "description": "Quiz generated from a document along with best score metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "docId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "payload": { "type": "object", "description": "Quiz questions and metadata." },
+        "bestScore": { "type": "number" },
+        "bestTotal": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "createdAt", "updatedAt"]
+    },
+    "ExamRecord": {
+      "title": "Exam Record",
+      "description": "AI Exam Studio history entry and completed evaluation report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "docId": { "type": "string", "maxLength": 128 },
+        "docTitle": { "type": "string", "maxLength": 240 },
+        "provider": { "type": "string", "enum": ["gemini", "weiss"] },
+        "format": { "type": "string", "enum": ["mcq", "written"] },
+        "status": { "type": "string", "enum": ["completed", "pending_evaluation"] },
+        "totalMarks": { "type": "number" },
+        "maxMarks": { "type": "number" },
+        "percentage": { "type": "number" },
+        "date": { "type": "number" },
+        "timeTakenSeconds": { "type": "number" },
+        "evalError": { "type": "string", "maxLength": 1000 },
+        "report": { "type": "object", "description": "Evaluated exam report map." },
+        "answers": { "type": "object", "description": "Saved student answers for pending written retry." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "provider", "format", "status", "createdAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "Study Task",
+      "description": "User study planner task item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "due": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "done": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "done", "createdAt", "updatedAt"]
+    },
+    "ActivityItem": {
+      "title": "Activity Item",
+      "description": "Recent user workspace activity record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "maxLength": 40 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "ts": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "type", "text", "ts", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile and preferences (strictly owner read/write)."
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/Notebook" },
+      "description": "User-owned study notebooks."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/StudyDocument" },
+      "description": "User-owned PDF document metadata and Storage references."
+    },
+    "/users/{userId}/threads/{threadId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Saved AI chat conversations per user."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "User flashcards and study progress."
+    },
+    "/users/{userId}/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/GeneratedQuiz" },
+      "description": "Generated quizzes and best scores."
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamRecord" },
+      "description": "AI Exam Studio examination history and results."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Study planner tasks."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityItem" },
+      "description": "Recent workspace activity log."
+    }
+  }
+}

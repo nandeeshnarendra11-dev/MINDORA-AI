@@ -1,0 +1,18 @@
+{
+  "name": "weiss-os",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "WEISS OS - Personal AI Study & Knowledge System (frontend)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^4.10.38"
+  }
+}

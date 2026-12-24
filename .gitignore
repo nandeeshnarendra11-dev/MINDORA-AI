@@ -1,0 +1,25 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Private AI Studio artifacts
+.aistudio/
+
+# Local project backup
+mindora-ai-complete.zip
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local model and runtime data
+weiss_ai/data/
+weiss_ai/models/
+weiss_ai/checkpoints/

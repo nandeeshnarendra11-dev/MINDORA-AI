@@ -1,0 +1,36 @@
+# WEISS AI - Python Dependencies (Tuned for ASUS ROG Strix G16 / RTX 4050 6GB VRAM)
+
+# Web Server
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.8.0
+httpx>=0.27.0
+
+# WEISS LLM (PyTorch + Hugging Face + QLoRA 4-bit)
+torch>=2.3.0
+transformers>=4.44.0
+accelerate>=0.33.0
+peft>=0.12.0
+bitsandbytes>=0.43.3
+datasets>=2.20.0
+trl>=0.9.6
+
+# WEISS PDF Engine
+pymupdf>=1.24.0
+pdfplumber>=0.11.0
+pillow>=10.4.0
+
+# WEISS OCR (Printed: PaddleOCR / RapidOCR; Handwritten: TrOCR via transformers)
+paddleocr>=2.8.1
+paddlepaddle>=2.6.1
+rapidocr>=2.0.0; python_version < "3.14"
+onnxruntime>=1.19.0; python_version < "3.14"
+jiwer>=3.0.4
+
+# Local Speech Synthesis (Audio Overview & Video Voiceover WAV)
+pyttsx3>=2.90
+
+# WEISS Knowledge Engine (Embeddings + Local Vector Store)
+sentence-transformers>=3.0.1
+faiss-cpu>=1.8.0
+numpy>=1.26.0
