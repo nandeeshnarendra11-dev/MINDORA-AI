@@ -6,6 +6,7 @@ import { getAiProvider, setAiProvider } from '../data/store.js';
 import { on } from '../utils/events.js';
 import { escapeHtml } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
+import { api } from './api.js';
 
 let cachedWeissHealth = null;
 let lastCheckedAt = 0;
@@ -39,8 +40,7 @@ export async function checkWeissHealth({ force = false } = {}) {
 
   inflight = (async () => {
     try {
-      const res = await fetch('/api/weiss/health');
-      const data = await res.json();
+      const data = await api.weissHealth();
       cachedWeissHealth = data;
       lastCheckedAt = Date.now();
       return data;
