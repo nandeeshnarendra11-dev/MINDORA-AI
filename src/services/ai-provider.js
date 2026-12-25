@@ -7,6 +7,7 @@ import { on } from '../utils/events.js';
 import { escapeHtml } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { api } from './api.js';
+import { waitForAuthReady } from './auth.js';
 
 let cachedWeissHealth = null;
 let lastCheckedAt = 0;
@@ -40,6 +41,7 @@ export async function checkWeissHealth({ force = false } = {}) {
 
   inflight = (async () => {
     try {
+      await waitForAuthReady();
       const data = await api.weissHealth();
       cachedWeissHealth = data;
       lastCheckedAt = Date.now();
