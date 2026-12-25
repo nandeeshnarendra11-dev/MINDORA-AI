@@ -14,18 +14,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type Request, type Response, type Router } from 'express';
-import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer';
 import type { AuthenticatedRequest } from './firebase-auth.ts';
 
-export type EmailProviderId = 'gmail-smtp';
+export type EmailProviderId = 'brevo-api';
 
 export interface EmailConfig {
   provider: EmailProviderId;
-  host: 'smtp.gmail.com';
-  port: 465;
-  secure: true;
-  gmailUser: string;
-  gmailAppPassword: string;
+  apiKey: string;
+  senderEmail: string;
   fromName: string;
 }
 
@@ -43,32 +39,22 @@ export interface LedgerEntry {
   sentAt: string;
 }
 
-export interface SmtpTransportLike {
-  sendMail: (mail: SendMailOptions) => Promise<{ messageId?: string | null }>;
-  close?: () => void;
-}
+
 
 export interface WelcomeEmailRouterOptions {
-  /** Override Nodemailer transporter creation for unit testing. */
-  transporterFactory?: (config: EmailConfig, timeoutMs: number) => SmtpTransportLike;
-  /** Override env config resolver for unit testing. */
   resolveConfig?: () => EmailConfig | null;
-  /** Override persistent ledger file path (defaults to data/welcome-emails.json). */
   ledgerPath?: string;
-  /** Disable file persistence (useful for isolated unit tests). */
   disableFileLedger?: boolean;
-  /** Override timeout in ms for SMTP connection/send operations. */
   timeoutMs?: number;
 }
 
 const DEFAULT_FROM_NAME = 'MINDORA AI';
-const GMAIL_SMTP_HOST = 'smtp.gmail.com' as const;
-const GMAIL_SMTP_PORT = 465 as const;
-const EMAIL_SMTP_TIMEOUT_MS = 15_000;
+const EMAIL_API_TIMEOUT_MS = 15_000;
 
 function stripHeaderControls(value: string): string {
   return String(value || '').replace(/[\r\n\t]+/g, ' ').trim();
 }
+
 
 export function escapeHtml(value: string): string {
   return String(value || '')
@@ -125,22 +111,20 @@ export function resolveAppUrl(req?: Request): string {
 }
 
 export function resolveEmailConfigFromEnv(env: NodeJS.ProcessEnv = process.env): EmailConfig | null {
-  const gmailUser = stripHeaderControls(String(env.GMAIL_USER || '').trim()).toLowerCase();
-  // Google displays App Passwords in 4-character groups separated by spaces; strip whitespace safely.
-  const gmailAppPassword = String(env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
-  const fromName = stripHeaderControls(String(env.EMAIL_FROM_NAME || DEFAULT_FROM_NAME).trim()) || DEFAULT_FROM_NAME;
+  const apiKey = String(env.BREVO_API_KEY || '').trim();
+  const senderEmail = stripHeaderControls(String(env.BREVO_SENDER_EMAIL || '').trim()).toLowerCase();
+  const fromName = stripHeaderControls(
+    String(env.BREVO_SENDER_NAME || DEFAULT_FROM_NAME).trim()
+  ) || DEFAULT_FROM_NAME;
 
-  if (!gmailUser || !isValidEmailAddress(gmailUser) || !gmailAppPassword) {
+  if (!apiKey || !senderEmail || !isValidEmailAddress(senderEmail)) {
     return null;
   }
 
   return {
-    provider: 'gmail-smtp',
-    host: GMAIL_SMTP_HOST,
-    port: GMAIL_SMTP_PORT,
-    secure: true,
-    gmailUser,
-    gmailAppPassword,
+    provider: 'brevo-api',
+    apiKey,
+    senderEmail,
     fromName,
   };
 }
@@ -421,57 +405,77 @@ class WelcomeEmailLedger {
   }
 }
 
-function createGmailTransporter(config: EmailConfig, timeoutMs: number): Transporter {
-  return nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.secure,
-    auth: {
-      user: config.gmailUser,
-      pass: config.gmailAppPassword,
-    },
-    connectionTimeout: timeoutMs,
-    greetingTimeout: timeoutMs,
-    socketTimeout: timeoutMs,
-  });
-}
-
 function sanitizeErrorForLog(err: unknown, secret: string): string {
-  const raw = err instanceof Error ? err.message : String(err || 'Unknown SMTP error');
+  const raw = err instanceof Error ? err.message : String(err || 'Unknown email error');
   if (!secret) return raw;
   return raw.split(secret).join('[REDACTED]');
 }
 
-async function sendViaGmailSmtp(
+async function sendViaBrevoApi(
   config: EmailConfig,
   params: { toEmail: string; toName: string; subject: string; html: string; text: string },
-  transporterFactory: (cfg: EmailConfig, timeoutMs: number) => SmtpTransportLike,
   timeoutMs: number,
 ): Promise<{ messageId: string | null }> {
-  const transporter = transporterFactory(config, timeoutMs);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
-    const info = await transporter.sendMail({
-      from: { name: config.fromName, address: config.gmailUser },
-      to: params.toName ? { name: params.toName, address: params.toEmail } : params.toEmail,
-      subject: params.subject,
-      html: params.html,
-      text: params.text,
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'api-key': config.apiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          name: config.fromName,
+          email: config.senderEmail,
+        },
+        to: [
+          params.toName
+            ? { email: params.toEmail, name: params.toName }
+            : { email: params.toEmail },
+        ],
+        subject: params.subject,
+        htmlContent: params.html,
+        textContent: params.text,
+      }),
+      signal: controller.signal,
     });
-    return { messageId: typeof info?.messageId === 'string' ? info.messageId : null };
-  } finally {
+
+    const responseText = await response.text();
+    let data: { messageId?: string; message?: string } = {};
+
     try {
-      transporter.close?.();
+      data = responseText ? JSON.parse(responseText) : {};
     } catch {
-      /* ignore close errors */
+      // Ignore invalid JSON response.
     }
+
+    if (!response.ok) {
+      throw new Error(
+        typeof data.message === 'string'
+          ? data.message
+          : `Brevo API returned HTTP ${response.status}`,
+      );
+    }
+
+    return {
+      messageId: typeof data.messageId === 'string' ? data.messageId : null,
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
+
+
+
 export function createWelcomeEmailRouter(options: WelcomeEmailRouterOptions = {}): Router {
   const router = express.Router();
-  const transporterFactory = options.transporterFactory ?? createGmailTransporter;
   const resolveConfig = options.resolveConfig ?? resolveEmailConfigFromEnv;
-  const timeoutMs = options.timeoutMs ?? EMAIL_SMTP_TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? EMAIL_API_TIMEOUT_MS;
   const ledgerFile = options.disableFileLedger
     ? null
     : options.ledgerPath || process.env.WELCOME_EMAIL_LEDGER_PATH || path.resolve(process.cwd(), 'data', 'welcome-emails.json');
@@ -516,7 +520,7 @@ export function createWelcomeEmailRouter(options: WelcomeEmailRouterOptions = {}
 
     const config = resolveConfig();
     if (!config) {
-      console.warn('Welcome email skipped: set GMAIL_USER and GMAIL_APP_PASSWORD in server environment variables.');
+      console.warn('Welcome email skipped: set BREVO_API_KEY, BREVO_SENDER_EMAIL, and BREVO_SENDER_NAME in server environment variables.');
       res.json({
         sent: false,
         skipped: true,
@@ -534,12 +538,11 @@ export function createWelcomeEmailRouter(options: WelcomeEmailRouterOptions = {}
     inFlight.add(uid);
     inFlight.add(emailKey);
     try {
-      const result = await sendViaGmailSmtp(
-        config,
-        { toEmail, toName: displayName, subject, html, text },
-        transporterFactory,
-        timeoutMs,
-      );
+      const result = await sendViaBrevoApi(
+      config,
+      { toEmail, toName: displayName, subject, html, text },
+       timeoutMs,
+    );
 
       ledger.record({
         uid,
@@ -558,7 +561,7 @@ export function createWelcomeEmailRouter(options: WelcomeEmailRouterOptions = {}
     } catch (err) {
       const code = (err as { code?: string } | null)?.code;
       const isTimeout = code === 'ETIMEDOUT' || code === 'ESOCKET' || (err instanceof Error && err.name === 'AbortError');
-      console.error('Welcome email delivery failed:', sanitizeErrorForLog(err, config.gmailAppPassword));
+      console.error('Welcome email delivery failed:', sanitizeErrorForLog(err, config.apiKey));
       res.status(502).json({
         sent: false,
         code: isTimeout ? 'EMAIL_TIMEOUT' : 'EMAIL_DELIVERY_FAILED',
