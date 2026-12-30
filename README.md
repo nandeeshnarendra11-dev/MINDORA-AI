@@ -8,7 +8,8 @@ This project is collaboratively developed by:
 
 - **Nandeesh Narendra** – 
 - **@spoorthi-cm** – [https://github.com/spoorthi-cm/spoorthi-cm]
-- **[Teammate 3]** – [Contribution]
+- **@shwetha-Udyal** – [Contribution]
+- **@Yasmin Tej** – [Contribution]
 
 ## 🚀 Run Locally
 
