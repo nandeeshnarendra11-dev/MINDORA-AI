@@ -1,20 +1,32 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# MINDORA AI
 
-# Run and deploy your AI Studio app
+An AI-powered learning and research assistant designed to make studying, understanding, and exploring knowledge easier.
 
-This contains everything you need to run your app locally.
+## 👥 Team Members
 
-View your app in AI Studio: https://ai.studio/apps/89a50ba4-406f-41eb-8985-755d6bd6e428
+This project is collaboratively developed by:
 
-## Run Locally
+- **Nandeesh Narendra** – 
+- **@spoorthi-cm** – [https://github.com/spoorthi-cm/spoorthi-cm]
+- **[Teammate 3]** – [Contribution]
 
-**Prerequisites:**  Node.js
+## 🚀 Run Locally
 
+**Prerequisites:** Node.js
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. Clone the repository.
+2. Install dependencies: `npm install`
+3. Configure your environment variables in `.env.local`.
+4. Run the application: `npm run dev`
+
+## 🛠️ Technologies
+
+- React / Vite
+- Node.js
+- Firebase
+- Gemini AI
+- Ollama / Qwen
+
+## 📂 Repository
+
+[GitHub – MINDORA AI](https://github.com/nandeeshnarendra11-dev/MINDORA-AI)
